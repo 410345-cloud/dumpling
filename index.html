@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>跑跑薑餅人：糖果大冒險</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts Inter & Playful Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons for UI -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Noto Sans TC', 'Fredoka One', sans-serif;
+            background-color: #1a0b2e;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+        .pixel-shadow {
+            text-shadow: 3px 3px 0px #4c0519;
+        }
+        .rainbow-bg {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);
+        }
+        /* 隱藏行動裝置點擊高亮 */
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+    </style>
+</head>
+<body class="overflow-hidden w-full h-screen flex flex-col items-center justify-center p-2 sm:p-4">
+
+    <!-- 主遊戲容器 -->
+    <div class="relative w-full max-w-4xl aspect-[16/9] bg-slate-900 rounded-3xl overflow-hidden shadow-2xl border-4 border-amber-400">
+        
+        <!-- 遊戲 Canvas 渲染層 -->
+        <canvas id="gameCanvas" class="w-full h-full block bg-gradient-to-b from-indigo-900 via-purple-900 to-pink-900"></canvas>
+
+        <!-- ==================== UI 覆蓋層：主選單 ==================== -->
+        <div id="mainMenu" class="absolute inset-0 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-between p-6 z-10">
+            <!-- 頂部標題與音量按鈕 -->
+            <div class="w-full flex justify-between items-center">
+                <div class="text-amber-400 font-black text-xl flex items-center gap-2">
+                    <i class="fa-solid fa-cookie-bite text-2xl animate-bounce"></i>
+                    <span>COOKIE RUN</span>
+                </div>
+                <button id="toggleAudioBtn" class="bg-purple-700/80 hover:bg-purple-600 border-2 border-purple-400 text-white p-3 rounded-full transition active:scale-95 flex items-center justify-center w-12 h-12">
+                    <i id="audioIcon" class="fa-solid fa-volume-xmark"></i>
+                </button>
+            </div>
+
+            <!-- 標題 Logo -->
+            <div class="text-center my-2 animate-pulse">
+                <h1 class="text-4xl sm:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-400 to-orange-500 pixel-shadow tracking-widest" style="font-family: 'Fredoka One', sans-serif;">
+                    跑跑薑餅人
+                </h1>
+                <p class="text-white text-sm sm:text-lg font-bold tracking-wide mt-2 bg-pink-600/80 px-4 py-1 rounded-full inline-block">
+                    🍬 糖果大冒險 🍬
+                </p>
+            </div>
+
+            <!-- 角色選擇區域 -->
+            <div class="w-full max-w-2xl">
+                <p class="text-center text-amber-200 text-sm font-bold mb-3"><i class="fa-solid fa-star mr-1"></i> 選擇你的餅乾跑者 <i class="fa-solid fa-star ml-1"></i></p>
+                <div class="grid grid-cols-3 gap-3">
+                    
+                    <!-- 勇敢餅乾 -->
+                    <div id="char-brave" onclick="selectCharacter('brave')" class="char-card border-4 border-amber-400 bg-amber-950/80 rounded-2xl p-3 text-center cursor-pointer transition transform hover:-translate-y-1 hover:shadow-lg hover:shadow-amber-500/30 text-white">
+                        <div class="text-4xl sm:text-5xl mb-1">🍪</div>
+                        <h3 class="font-black text-xs sm:text-sm text-yellow-300">勇敢餅乾</h3>
+                        <p class="text-[10px] text-gray-300 mt-1">經典均衡型</p>
+                        <span class="text-[9px] bg-amber-500 px-1.5 py-0.5 rounded-full inline-block mt-2 text-white">二段跳躍</span>
+                    </div>
+
+                    <!-- 草莓餅乾 -->
+                    <div id="char-strawberry" onclick="selectCharacter('strawberry')" class="char-card border-4 border-transparent bg-purple-950/60 rounded-2xl p-3 text-center cursor-pointer transition transform hover:-translate-y-1 hover:shadow-lg hover:shadow-pink-500/30 text-gray-400">
+                        <div class="text-4xl sm:text-5xl mb-1 opacity-80" id="char-strawberry-emoji">🍓</div>
+                        <h3 class="font-black text-xs sm:text-sm text-pink-300">草莓餅乾</h3>
+                        <p class="text-[10px] text-gray-300 mt-1">生命消耗慢 -15%</p>
+                        <span class="text-[9px] bg-pink-500 px-1.5 py-0.5 rounded-full inline-block mt-2 text-white">高耐力</span>
+                    </div>
+
+                    <!-- 忍者餅乾 -->
+                    <div id="char-ninja" onclick="selectCharacter('ninja')" class="char-card border-4 border-transparent bg-purple-950/60 rounded-2xl p-3 text-center cursor-pointer transition transform hover:-translate-y-1 hover:shadow-lg hover:shadow-blue-500/30 text-gray-400">
+                        <div class="text-4xl sm:text-5xl mb-1 opacity-80" id="char-ninja-emoji">🥷</div>
+                        <h3 class="font-black text-xs sm:text-sm text-blue-300">忍者餅乾</h3>
+                        <p class="text-[10px] text-gray-300 mt-1">輕盈身手</p>
+                        <span class="text-[9px] bg-blue-500 px-1.5 py-0.5 rounded-full inline-block mt-2 text-white">三段跳躍！</span>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- 開始按鈕與操作提示 -->
+            <div class="w-full text-center">
+                <button id="startGameBtn" class="bg-gradient-to-r from-yellow-400 to-orange-500 hover:from-yellow-300 hover:to-orange-400 border-b-8 border-orange-700 text-slate-900 font-extrabold text-xl sm:text-2xl px-12 py-3 rounded-2xl shadow-lg transition active:translate-y-1 active:border-b-4 duration-150 transform hover:scale-105">
+                    開始奔跑！ RUN!
+                </button>
+                <p class="text-gray-400 text-xs mt-3 hidden sm:block">
+                    <kbd class="px-2 py-1 bg-gray-800 rounded text-gray-300 border border-gray-600">Space</kbd> 或 <kbd class="px-2 py-1 bg-gray-800 rounded text-gray-300 border border-gray-600">↑ 鍵</kbd> 跳躍 (可二段跳) ｜ <kbd class="px-2 py-1 bg-gray-800 rounded text-gray-300 border border-gray-600">↓ 鍵</kbd> 滑行
+                </p>
+            </div>
+        </div>
+
+        <!-- ==================== STREAMING_CHUNK: 建立遊戲中 HUD 與 暫停面板 ==================== -->
+        <!-- 遊戲中 UI  HUD 層 -->
+        <div id="gameHud" class="absolute inset-x-0 top-0 p-4 flex flex-col pointer-events-none hidden">
+            <!-- 頂部資訊列 -->
+            <div class="flex justify-between items-start w-full">
+                <!-- 左側：生命條 -->
+                <div class="flex flex-col gap-1 w-1/3 sm:w-1/2 max-w-xs">
+                    <div class="flex items-center gap-1">
+                        <span class="text-red-500 text-sm drop-shadow-md font-bold">❤️ ENERGY</span>
+                        <span id="potionNotice" class="text-green-400 text-[11px] font-bold animate-ping hidden">+HP</span>
+                    </div>
+                    <div class="w-full bg-slate-950/80 border-2 border-amber-400 h-6 rounded-full overflow-hidden p-[2px] shadow-inner relative">
+                        <div id="healthBar" class="h-full bg-gradient-to-r from-red-500 via-orange-400 to-green-500 rounded-full transition-all duration-75" style="width: 100%;"></div>
+                        <div id="healthPercent" class="absolute inset-0 flex items-center justify-center text-[10px] font-extrabold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,1)]">100%</div>
+                    </div>
+                </div>
+
+                <!-- 右側：金幣與分數 -->
+                <div class="flex gap-3 text-right">
+                    <!-- 金幣 -->
+                    <div class="bg-slate-950/60 border border-yellow-500/30 px-3 py-1.5 rounded-2xl flex items-center gap-2 shadow-md">
+                        <span class="text-xl">🪙</span>
+                        <div class="flex flex-col text-left">
+                            <span class="text-[9px] text-yellow-400 font-bold leading-none">COINS</span>
+                            <span id="coinText" class="text-white font-extrabold text-base sm:text-lg leading-none" style="font-family: 'Fredoka One';">0</span>
+                        </div>
+                    </div>
+                    <!-- 分數 -->
+                    <div class="bg-slate-950/60 border border-pink-500/30 px-3 py-1.5 rounded-2xl flex items-center gap-2 shadow-md">
+                        <span class="text-xl text-pink-400 animate-bounce">✨</span>
+                        <div class="flex flex-col text-left">
+                            <span class="text-[9px] text-pink-400 font-bold leading-none">SCORE</span>
+                            <span id="scoreText" class="text-white font-extrabold text-base sm:text-lg leading-none" style="font-family: 'Fredoka One';">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右上暫停按鈕 (可點擊) -->
+            <button id="pauseGameBtn" class="absolute top-16 right-4 pointer-events-auto bg-slate-950/60 hover:bg-slate-800 text-white border border-slate-700 p-2 rounded-xl transition active:scale-95 flex items-center justify-center w-10 h-10">
+                <i class="fa-solid fa-pause"></i>
+            </button>
+        </div>
+
+        <!-- ==================== 行動端虛擬控制按鈕 (僅在有 touch 支援或可自訂時顯示) ==================== -->
+        <div id="mobileControls" class="absolute inset-x-0 bottom-4 px-6 flex justify-between pointer-events-none hidden">
+            <!-- 左邊跳躍按鈕 -->
+            <button id="mobileJumpBtn" class="pointer-events-auto w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-blue-500/40 active:bg-blue-500/80 border-4 border-blue-400/60 active:border-blue-300 text-white flex flex-col items-center justify-center shadow-lg transform active:scale-90 transition duration-75 select-none">
+                <i class="fa-solid fa-angles-up text-3xl mb-1"></i>
+                <span class="font-black text-xs tracking-wider text-blue-100">JUMP</span>
+            </button>
+            <!-- 右邊滑行按鈕 -->
+            <button id="mobileSlideBtn" class="pointer-events-auto w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-orange-500/40 active:bg-orange-500/80 border-4 border-orange-400/60 active:border-orange-300 text-white flex flex-col items-center justify-center shadow-lg transform active:scale-90 transition duration-75 select-none">
+                <i class="fa-solid fa-person-running text-3xl rotate-45 mb-1"></i>
+                <span class="font-black text-xs tracking-wider text-orange-100">SLIDE</span>
+            </button>
+        </div>
+
+        <!-- ==================== STREAMING_CHUNK: 暫停與結算面板 ==================== -->
+        <!-- 暫停選單 -->
+        <div id="pauseMenu" class="absolute inset-0 bg-black/70 backdrop-blur-sm flex flex-col items-center justify-center gap-6 z-20 hidden">
+            <h2 class="text-3xl sm:text-4xl font-extrabold text-yellow-400 tracking-wider pixel-shadow">
+                遊戲暫停中
+            </h2>
+            <div class="flex gap-4">
+                <button id="resumeGameBtn" class="bg-green-500 hover:bg-green-400 border-b-4 border-green-700 text-white font-extrabold px-6 py-2.5 rounded-xl transition active:translate-y-1 active:border-b-0">
+                    繼續冒險
+                </button>
+                <button id="exitToMenuBtn" class="bg-rose-500 hover:bg-rose-400 border-b-4 border-rose-700 text-white font-extrabold px-6 py-2.5 rounded-xl transition active:translate-y-1 active:border-b-0">
+                    返回選單
+                </button>
+            </div>
+        </div>
+
+        <!-- 遊戲結束結算畫面 -->
+        <div id="gameOverMenu" class="absolute inset-0 bg-black/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 z-20 hidden">
+            <div class="text-center animate-bounce mb-2">
+                <span class="text-5xl">😵</span>
+                <h2 class="text-4xl sm:text-5xl font-black text-rose-500 tracking-wider pixel-shadow mt-2">
+                    能量耗盡！
+                </h2>
+            </div>
+
+            <!-- 數據統計板 -->
+            <div class="bg-slate-900/90 border-4 border-amber-400 rounded-3xl p-6 w-full max-w-sm my-4 shadow-2xl relative">
+                <div class="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-amber-400 text-slate-950 font-black px-4 py-0.5 rounded-full text-xs">
+                    本次冒險成績
+                </div>
+                <div class="space-y-4 mt-2">
+                    <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                        <span class="text-gray-400 text-sm font-bold">奔跑距離</span>
+                        <span id="endDistance" class="text-white font-extrabold text-xl" style="font-family: 'Fredoka One';">0m</span>
+                    </div>
+                    <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                        <span class="text-yellow-400 text-sm font-bold">獲得金幣</span>
+                        <span id="endCoins" class="text-yellow-400 font-extrabold text-xl" style="font-family: 'Fredoka One';">🪙 0</span>
+                    </div>
+                    <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                        <span class="text-pink-400 text-sm font-bold">最終得分</span>
+                        <span id="endScore" class="text-pink-400 font-extrabold text-2xl" style="font-family: 'Fredoka One';">0</span>
+                    </div>
+                    <div class="flex justify-between items-center pt-1">
+                        <span class="text-cyan-400 text-sm font-bold"><i class="fa-solid fa-trophy mr-1"></i> 最高紀錄</span>
+                        <span id="highScoreText" class="text-cyan-400 font-extrabold text-lg" style="font-family: 'Fredoka One';">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 底部動作按鈕 -->
+            <div class="flex gap-4">
+                <button id="restartGameBtn" class="bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 border-b-4 border-amber-700 text-slate-950 font-black px-8 py-3 rounded-2xl shadow-lg transition active:translate-y-1 active:border-b-0 transform hover:scale-105">
+                    再跑一次 <i class="fa-solid fa-arrow-rotate-right ml-1"></i>
+                </button>
+                <button id="homeBtn" class="bg-slate-700 hover:bg-slate-600 border-b-4 border-slate-900 text-white font-black px-6 py-3 rounded-2xl shadow-lg transition active:translate-y-1 active:border-b-0">
+                    <i class="fa-solid fa-house"></i>
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // 音效合成器模組 (不需加載外部 MP3 即可有美妙音效)
+        const AudioSynth = (() => {
+            let audioCtx = null;
+            let isMuted = true; // 預設靜音
+
+            function init() {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            }
+
+            function playJump() {
+                if (isMuted) return;
+                init();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+                // 頻率在短時間內迅速上升，造成彈跳感
+                osc.frequency.exponentialRampToValueAtTime(450, audioCtx.currentTime + 0.15);
+
+                gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.15);
+            }
+
+            function playCoin() {
+                if (isMuted) return;
+                init();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.type = 'sine';
+                // 經典 8-bit 吃硬幣雙音節 (A5 -> C6)
+                osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+                osc.frequency.setValueAtTime(1046, audioCtx.currentTime + 0.06);
+
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.2);
+            }
+
+            function playHeal() {
+                if (isMuted) return;
+                init();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.type = 'triangle';
+                // 向上滑行的和弦音
+                osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.25);
+
+                gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.25);
+            }
+
+            function playHit() {
+                if (isMuted) return;
+                init();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.type = 'sawtooth';
+                // 快速下降沉悶聲
+                osc.frequency.setValueAtTime(180, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(60, audioCtx.currentTime + 0.25);
+
+                gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.3);
+            }
+
+            // 簡易背景旋律 (簡單的琶音)
+            let bgmInterval = null;
+            const bgmNotes = [261.63, 329.63, 392.00, 523.25, 392.00, 329.63]; // C大調琶音
+            let noteIdx = 0;
+
+            function startBGM() {
+                if (isMuted) return;
+                init();
+                if (bgmInterval) clearInterval(bgmInterval);
+
+                bgmInterval = setInterval(() => {
+                    if (isMuted || !audioCtx) return;
+                    try {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(bgmNotes[noteIdx], audioCtx.currentTime);
+                        noteIdx = (noteIdx + 1) % bgmNotes.length;
+
+                        gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+
+                        osc.start();
+                        osc.stop(audioCtx.currentTime + 0.4);
+                    } catch(e) {}
+                }, 400);
+            }
+
+            function stopBGM() {
+                if (bgmInterval) {
+                    clearInterval(bgmInterval);
+                    bgmInterval = null;
+                }
+            }
+
+            function toggleMute() {
+                isMuted = !isMuted;
+                if (isMuted) {
+                    stopBGM();
+                } else {
+                    init();
+                    if (audioCtx && audioCtx.state === 'suspended') {
+                        audioCtx.resume();
+                    }
+                    startBGM();
+                }
+                return isMuted;
+            }
+
+            return {
+                playJump,
+                playCoin,
+                playHeal,
+                playHit,
+                toggleMute,
+                startBGM,
+                stopBGM
+            };
+        })();
+    </script>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // 虛擬解析度 (寬高比16:9) 鎖定 960x540
+        const VWIDTH = 960;
+        const VHEIGHT = 540;
+
+        // 遊戲狀態
+        let gameState = 'MENU'; // MENU, PLAYING, PAUSED, GAMEOVER
+        let selectedCharacter = 'brave'; // brave, strawberry, ninja
+        let score = 0;
+        let coins = 0;
+        let distance = 0;
+        let health = 100;
+        let gameSpeed = 6;
+        let globalTime = 0;
+
+        // 角色設定屬性
+        const CHAR_CONFIG = {
+            brave: {
+                color: '#d97706', // 經典薑餅人暖褐
+                strokeColor: '#78350f',
+                maxJumps: 2,
+                healthDrain: 0.12, // 每幀扣血
+                name: '勇敢餅乾',
+                emoji: '🍪'
+            },
+            strawberry: {
+                color: '#ec4899', // 草莓粉紅
+                strokeColor: '#9d174d',
+                maxJumps: 2,
+                healthDrain: 0.10, // 每幀扣血慢 15%+
+                name: '草莓餅乾',
+                emoji: '🍓'
+            },
+            ninja: {
+                color: '#3b82f6', // 忍者藍
+                strokeColor: '#1e3a8a',
+                maxJumps: 3, // 可三段跳！
+                healthDrain: 0.13,
+                name: '忍者餅乾',
+                emoji: '🥷'
+            }
+        };
+
+        // 實體儲存陣列
+        let player = null;
+        let obstacles = [];
+        let items = [];
+        let particles = [];
+        let backgroundLayers = [];
+
+        // 歷史最高分
+        let highScore = parseInt(localStorage.getItem('cookie_run_highscore') || '0');
+
+        function initBackgrounds() {
+            backgroundLayers = [
+                // Layer 0: 遠方漸層與雲朵
+                {
+                    speedFactor: 0.05,
+                    draw: function(offset) {
+                        // 天空漸層
+                        let skyGrad = ctx.createLinearGradient(0, 0, 0, VHEIGHT);
+                        skyGrad.addColorStop(0, '#1e1b4b');
+                        skyGrad.addColorStop(0.6, '#311042');
+                        skyGrad.addColorStop(1, '#6b21a8');
+                        ctx.fillStyle = skyGrad;
+                        ctx.fillRect(0, 0, VWIDTH, VHEIGHT);
+
+                        // 渲染遠方星星/雲朵
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                        for(let i = 0; i < 5; i++) {
+                            let cx = ((offset * this.speedFactor + i * 250) % (VWIDTH + 200)) - 100;
+                            ctx.beginPath();
+                            ctx.arc(cx, 100 + (i % 2) * 40, 15 + (i%3)*5, 0, Math.PI * 2);
+                            ctx.arc(cx + 15, 95 + (i % 2) * 40, 20 + (i%3)*5, 0, Math.PI * 2);
+                            ctx.arc(cx + 30, 100 + (i % 2) * 40, 15 + (i%3)*5, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    }
+                },
+                // Layer 1: 遠景草莓山/糖果山巒
+                {
+                    speedFactor: 0.2,
+                    draw: function(offset) {
+                        ctx.fillStyle = '#4c0519'; // 暗紅山巒
+                        ctx.beginPath();
+                        let startX = - (offset * this.speedFactor) % 400;
+                        ctx.moveTo(startX, VHEIGHT);
+                        for (let x = startX; x <= VWIDTH + 400; x += 100) {
+                            let y = VHEIGHT - 180 + Math.sin(x * 0.01) * 35;
+                            ctx.lineTo(x, y);
+                        }
+                        ctx.lineTo(VWIDTH + 400, VHEIGHT);
+                        ctx.fill();
+                    }
+                },
+                // Layer 2: 中景薄荷蛋糕樹與薑餅人城堡
+                {
+                    speedFactor: 0.5,
+                    draw: function(offset) {
+                        ctx.fillStyle = '#1e3a8a'; // 暗藍中景樹
+                        let startX = - (offset * this.speedFactor) % 250;
+                        for (let x = startX; x <= VWIDTH + 250; x += 180) {
+                            // 畫一顆馬卡龍樹
+                            ctx.beginPath();
+                            ctx.arc(x, VHEIGHT - 130, 25, 0, Math.PI * 2);
+                            ctx.arc(x - 15, VHEIGHT - 110, 20, 0, Math.PI * 2);
+                            ctx.arc(x + 15, VHEIGHT - 110, 20, 0, Math.PI * 2);
+                            ctx.rect(x - 5, VHEIGHT - 110, 10, 60);
+                            ctx.fill();
+                        }
+                    }
+                },
+                // Layer 3: 近景地板巧克力磚
+                {
+                    speedFactor: 1.0,
+                    draw: function(offset) {
+                        const groundY = VHEIGHT - 60;
+                        
+                        // 地板巧克力底色
+                        ctx.fillStyle = '#451a03'; // 深巧克棕
+                        ctx.fillRect(0, groundY, VWIDTH, 60);
+
+                        // 地表糖衣(粉紅色)
+                        ctx.fillStyle = '#db2777'; 
+                        ctx.fillRect(0, groundY, VWIDTH, 12);
+
+                        // 白巧克力條紋
+                        ctx.fillStyle = '#ffffff';
+                        let stripeWidth = 10;
+                        let spacing = 40;
+                        let startX = - (offset * this.speedFactor) % spacing;
+                        for (let x = startX; x < VWIDTH + spacing; x += spacing) {
+                            ctx.beginPath();
+                            ctx.moveTo(x, groundY);
+                            ctx.lineTo(x + stripeWidth, groundY);
+                            ctx.lineTo(x, groundY + 12);
+                            ctx.lineTo(x - stripeWidth, groundY + 12);
+                            ctx.fill();
+                        }
+                    }
+                }
+            ];
+        }
+
+        class Player {
+            constructor() {
+                this.x = 150;
+                this.normalY = VHEIGHT - 60 - 75; // 離地面高
+                this.y = this.normalY;
+                this.width = 60;
+                this.height = 75;
+                
+                this.vy = 0;
+                this.gravity = 0.8;
+                this.jumpStrength = -15.5;
+                this.jumpCount = 0;
+                
+                this.isSliding = false;
+                this.slideDuration = 0;
+                this.maxJumps = CHAR_CONFIG[selectedCharacter].maxJumps;
+                this.color = CHAR_CONFIG[selectedCharacter].color;
+                this.strokeColor = CHAR_CONFIG[selectedCharacter].strokeColor;
+
+                // 狀態標記
+                this.invincibleFrames = 0;
+                this.blink = false;
+                this.runFrame = 0;
+            }
+
+            jump() {
+                if (this.jumpCount < this.maxJumps) {
+                    this.isSliding = false; // 跳躍時自動解除滑行
+                    this.height = 75;
+                    this.vy = this.jumpStrength;
+                    this.jumpCount++;
+                    AudioSynth.playJump();
+                    
+                    // 噴射跳躍粒子
+                    createDustParticles(this.x + 15, this.y + this.height, '#ffffff', 8);
+                }
+            }
+
+            slide(active) {
+                if (this.jumpCount > 0) return; // 空中不可進行滑行動作
+                if (active) {
+                    if (!this.isSliding) {
+                        this.isSliding = true;
+                        this.height = 45; // 高度減半
+                        this.y = VHEIGHT - 60 - this.height; // 重置落地高度
+                        createDustParticles(this.x, this.y + this.height, '#fbcfe8', 4);
+                    }
+                } else {
+                    if (this.isSliding) {
+                        this.isSliding = false;
+                        this.height = 75;
+                        this.y = this.normalY;
+                    }
+                }
+            }
+
+            update() {
+                // 無敵時間遞減
+                if (this.invincibleFrames > 0) {
+                    this.invincibleFrames--;
+                    this.blink = Math.floor(this.invincibleFrames / 4) % 2 === 0;
+                } else {
+                    this.blink = false;
+                }
+
+                // 滑行狀態煙霧生成
+                if (this.isSliding && globalTime % 4 === 0) {
+                    createDustParticles(this.x - 5, this.y + this.height - 5, '#ffffff', 1);
+                }
+
+                // 重力物理運算
+                if (this.y < VHEIGHT - 60 - this.height || this.vy < 0) {
+                    this.vy += this.gravity;
+                    this.y += this.vy;
+                } else {
+                    // 落地重置
+                    this.y = VHEIGHT - 60 - this.height;
+                    this.vy = 0;
+                    this.jumpCount = 0;
+                }
+
+                // 跑步動畫幀率
+                this.runFrame = (this.runFrame + 0.15) % 4;
+            }
+
+            draw() {
+                if (this.blink) return; // 閃爍效果不繪製
+
+                ctx.save();
+                ctx.translate(this.x, this.y);
+
+                // 根據角色動作進行整體傾斜或旋轉
+                if (this.isSliding) {
+                    ctx.translate(this.width / 2, this.height);
+                    ctx.rotate(-Math.PI / 10);
+                    ctx.translate(-this.width / 2, -this.height);
+                } else if (this.vy < 0) {
+                    // 上升中微微往後仰
+                    ctx.translate(this.width / 2, this.height / 2);
+                    ctx.rotate(-0.1);
+                    ctx.translate(-this.width / 2, -this.height / 2);
+                } else if (this.vy > 0) {
+                    // 下落中微微往前俯
+                    ctx.translate(this.width / 2, this.height / 2);
+                    ctx.rotate(0.1);
+                    ctx.translate(-this.width / 2, -this.height / 2);
+                }
+
+                // 畫薑餅人本體
+                ctx.fillStyle = this.color;
+                ctx.strokeStyle = this.strokeColor;
+                ctx.lineWidth = 4;
+
+                if (!this.isSliding) {
+                    // --- 站立或跳躍模式繪製 ---
+                    
+                    // 1. 腳步跑步動畫
+                    let legOffset = Math.sin(this.runFrame * Math.PI) * 12;
+                    if (this.jumpCount > 0) legOffset = 8; // 跳躍時雙腿伸直
+                    
+                    // 左腳
+                    ctx.beginPath();
+                    ctx.arc(18, 65 + (legOffset > 0 ? -legOffset/2 : 0), 10, 0, Math.PI * 2);
+                    ctx.fill(); ctx.stroke();
+                    // 右腳
+                    ctx.beginPath();
+                    ctx.arc(42, 65 + (legOffset < 0 ? legOffset/2 : 0), 10, 0, Math.PI * 2);
+                    ctx.fill(); ctx.stroke();
+
+                    // 2. 身體/軀幹
+                    ctx.beginPath();
+                    ctx.roundRect(10, 15, 40, 45, 12);
+                    ctx.fill(); ctx.stroke();
+
+                    // 3. 頭部
+                    ctx.beginPath();
+                    ctx.arc(30, 15, 22, 0, Math.PI * 2);
+                    ctx.fill(); ctx.stroke();
+
+                    // 4. 五官表情與糖衣裝飾 (小白臉 / 眼睛)
+                    ctx.fillStyle = '#ffffff';
+                    // 眼睛
+                    ctx.beginPath();
+                    ctx.arc(22, 11, 3, 0, Math.PI * 2);
+                    ctx.arc(36, 11, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                    // 糖霜嘴巴 (微笑)
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(29, 18, 5, 0.1, Math.PI - 0.1);
+                    ctx.stroke();
+
+                    // 5. 身體鈕扣 (鈕扣顏色因角色而異)
+                    if (selectedCharacter === 'brave') {
+                        ctx.fillStyle = '#ef4444'; // 紅鈕扣
+                    } else if (selectedCharacter === 'strawberry') {
+                        ctx.fillStyle = '#fde047'; // 黃鈕扣
+                    } else {
+                        ctx.fillStyle = '#10b981'; // 綠鈕扣
+                    }
+                    ctx.beginPath();
+                    ctx.arc(30, 30, 5, 0, Math.PI * 2);
+                    ctx.arc(30, 44, 5, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // 6. 雙手
+                    ctx.fillStyle = this.color;
+                    ctx.strokeStyle = this.strokeColor;
+                    ctx.lineWidth = 4;
+                    let armAngle = Math.sin(this.runFrame * Math.PI) * 0.4;
+                    // 左手
+                    ctx.save();
+                    ctx.translate(10, 25);
+                    ctx.rotate(-0.5 + armAngle);
+                    ctx.beginPath();
+                    ctx.roundRect(-8, -4, 12, 18, 6);
+                    ctx.fill(); ctx.stroke();
+                    ctx.restore();
+                    // 右手
+                    ctx.save();
+                    ctx.translate(50, 25);
+                    ctx.rotate(0.5 - armAngle);
+                    ctx.beginPath();
+                    ctx.roundRect(-4, -4, 12, 18, 6);
+                    ctx.fill(); ctx.stroke();
+                    ctx.restore();
+
+                } else {
+                    // --- 滑行模式繪製 (身體壓扁貼地) ---
+                    // 1. 雙腿向後縮
+                    ctx.beginPath();
+                    ctx.arc(5, 35, 9, 0, Math.PI * 2);
+                    ctx.fill(); ctx.stroke();
+
+                    // 2. 橫向壓扁身體
+                    ctx.beginPath();
+                    ctx.roundRect(10, 10, 50, 30, 10);
+                    ctx.fill(); ctx.stroke();
+
+                    // 3. 頭部稍微探出
+                    ctx.beginPath();
+                    ctx.arc(52, 22, 16, 0, Math.PI * 2);
+                    ctx.fill(); ctx.stroke();
+
+                    // 4. 表情 (因為滑行咬牙切齒/專注)
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(48, 18, 2.5, 0, Math.PI * 2);
+                    ctx.arc(58, 18, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    // 嘴巴 (一小條白線)
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.moveTo(48, 26);
+                    ctx.lineTo(56, 26);
+                    ctx.stroke();
+
+                    // 雙手向前撐著或收起
+                    ctx.fillStyle = this.color;
+                    ctx.strokeStyle = this.strokeColor;
+                    ctx.beginPath();
+                    ctx.roundRect(30, 32, 16, 10, 4);
+                    ctx.fill(); ctx.stroke();
+                }
+
+                ctx.restore();
+            }
+
+            // 獲取包圍盒 (用於碰撞檢測)
+            getBounds() {
+                // 滑行時高度寬度會微調
+                if (this.isSliding) {
+                    return {
+                        x: this.x + 8,
+                        y: this.y + 10,
+                        width: this.width - 10,
+                        height: this.height - 10
+                    };
+                }
+                return {
+                    x: this.x + 12,
+                    y: this.y + 4,
+                    width: this.width - 24,
+                    height: this.height - 8
+                };
+            }
+        }
+
+        class Obstacle {
+            constructor(type) {
+                this.type = type; // 'LOW' (糖果尖刺), 'HIGH' (巫婆大叉叉/空中吊飾)
+                this.x = VWIDTH + 100;
+                
+                if (type === 'LOW') {
+                    this.width = 45;
+                    this.height = 65;
+                    this.y = VHEIGHT - 60 - this.height;
+                } else {
+                    // 'HIGH' 需要用 slide 躲過
+                    this.width = 50;
+                    this.height = 75;
+                    this.y = VHEIGHT - 60 - 135; // 懸空高度
+                }
+                this.markedForDeletion = false;
+            }
+
+            update() {
+                this.x -= gameSpeed;
+                if (this.x + this.width < 0) {
+                    this.markedForDeletion = true;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+
+                if (this.type === 'LOW') {
+                    // 繪製粉紅紅白色糖果拐杖或尖刺
+                    ctx.fillStyle = '#ef4444'; // 紅
+                    ctx.beginPath();
+                    ctx.moveTo(0, this.height);
+                    ctx.lineTo(this.width / 2, 0);
+                    ctx.lineTo(this.width, this.height);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // 條紋裝飾
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.moveTo(this.width / 4, this.height / 2);
+                    ctx.lineTo(this.width / 2, this.height / 4);
+                    ctx.lineTo(this.width * 3/4, this.height / 2);
+                    ctx.lineTo(this.width * 0.6, this.height * 0.7);
+                    ctx.closePath();
+                    ctx.fill();
+
+                } else {
+                    // HIGH 類型：大叉叉或懸掛大吊飾
+                    // 吊索
+                    ctx.strokeStyle = '#94a3b8';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(this.width / 2, -150);
+                    ctx.lineTo(this.width / 2, 10);
+                    ctx.stroke();
+
+                    // 大叉叉本體
+                    ctx.fillStyle = '#7c2d12';
+                    ctx.strokeStyle = '#f97316';
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    // 畫一個交叉大骨頭/大糖果
+                    ctx.roundRect(0, 15, this.width, 20, 5);
+                    ctx.roundRect(15, 0, 20, this.height, 5);
+                    ctx.fill(); ctx.stroke();
+
+                    // 警告骷髏臉或骷髏表情
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.beginPath();
+                    ctx.arc(this.width / 2, this.height / 2, 10, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            }
+        }
+
+        class Item {
+            constructor(type, x, y) {
+                this.type = type; // 'BEAR' (熊糖), 'COIN' (金幣), 'POTION' (藥水)
+                this.x = x;
+                this.y = y;
+                this.width = 30;
+                this.height = 30;
+                this.angle = 0;
+                this.markedForDeletion = false;
+            }
+
+            update() {
+                this.x -= gameSpeed;
+                this.angle += 0.05; // 自轉動畫
+                if (this.x + this.width < 0) {
+                    this.markedForDeletion = true;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x + this.width / 2, this.y + this.height / 2);
+                ctx.rotate(this.angle);
+
+                if (this.type === 'COIN') {
+                    // 金幣
+                    ctx.fillStyle = '#fbbf24';
+                    ctx.strokeStyle = '#b45309';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 14, 0, Math.PI * 2);
+                    ctx.fill(); ctx.stroke();
+                    // 中間印 "$" 或 1
+                    ctx.fillStyle = '#b45309';
+                    ctx.font = 'bold 13px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('C', 0, 0);
+
+                } else if (this.type === 'BEAR') {
+                    // 小熊軟糖
+                    ctx.fillStyle = '#f43f5e'; // 玫瑰粉熊
+                    ctx.beginPath();
+                    // 畫一隻可愛熊
+                    ctx.arc(-7, -7, 7, 0, Math.PI * 2); // 左耳
+                    ctx.arc(7, -7, 7, 0, Math.PI * 2); // 右耳
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.roundRect(-12, -7, 24, 22, 8); // 身體
+                    ctx.fill();
+                    // 眼睛
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(-5, -2, 2, 4);
+                    ctx.fillRect(3, -2, 2, 4);
+
+                } else if (this.type === 'POTION') {
+                    // 紅十字體力大藥水
+                    ctx.fillStyle = '#38bdf8'; // 藍色水晶瓶
+                    ctx.strokeStyle = '#0284c7';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.roundRect(-12, -15, 24, 30, 8);
+                    ctx.fill(); ctx.stroke();
+                    // 瓶口
+                    ctx.beginPath();
+                    ctx.roundRect(-6, -20, 12, 6, 2);
+                    ctx.fill(); ctx.stroke();
+                    // 瓶中紅色液體/愛心
+                    ctx.fillStyle = '#ef4444';
+                    ctx.font = 'bold 15px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('♥', 0, 2);
+                }
+
+                ctx.restore();
+            }
+        }
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 8 - 3; // 偏向左噴灑
+                this.vy = (Math.random() - 0.5) * 8 - 4;
+                this.color = color;
+                this.radius = Math.random() * 5 + 3;
+                this.alpha = 1;
+                this.decay = Math.random() * 0.03 + 0.02;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += 0.2; // 微弱重力
+                this.alpha -= this.decay;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // 生成噴濺粒子輔助函數
+        function createExplosion(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                particles.push(new Particle(x, y, color));
+            }
+        }
+
+        function createDustParticles(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                let p = new Particle(x, y, color);
+                p.vx = -Math.random() * 4 - 2; // 純後噴
+                p.vy = -Math.random() * 2;
+                particles.push(p);
+            }
+        }
+
+        function checkCollisions() {
+            const playerBounds = player.getBounds();
+
+            // 1. 與障礙物撞擊
+            obstacles.forEach(obs => {
+                if (player.invincibleFrames === 0) {
+                    if (isColliding(playerBounds, obs)) {
+                        // 扣減生命值
+                        health -= 25;
+                        player.invincibleFrames = 60; // 獲得1秒無敵閃爍
+                        createExplosion(player.x + 30, player.y + 30, '#ef4444', 15);
+                        AudioSynth.playHit();
+                        
+                        // 震屏效果
+                        shakeScreen();
+                    }
+                }
+            });
+
+            // 2. 吃金幣/小熊糖/藥水
+            items.forEach(item => {
+                if (!item.markedForDeletion) {
+                    if (isColliding(playerBounds, item)) {
+                        item.markedForDeletion = true;
+                        
+                        if (item.type === 'COIN') {
+                            coins++;
+                            score += 50;
+                            AudioSynth.playCoin();
+                            createExplosion(item.x + 15, item.y + 15, '#f59e0b', 6);
+                        } else if (item.type === 'BEAR') {
+                            score += 150;
+                            AudioSynth.playCoin(); // 沿用
+                            createExplosion(item.x + 15, item.y + 15, '#f43f5e', 8);
+                        } else if (item.type === 'POTION') {
+                            health = Math.min(100, health + 30);
+                            AudioSynth.playHeal();
+                            createExplosion(item.x + 15, item.y + 15, '#38bdf8', 12);
+                            
+                            // 顯示加血 UI 回饋
+                            const notice = document.getElementById('potionNotice');
+                            notice.classList.remove('hidden');
+                            setTimeout(() => notice.classList.add('hidden'), 1000);
+                        }
+                    }
+                }
+            });
+        }
+
+        // AABB 碰撞檢測
+        function isColliding(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                   rect1.x + rect1.width > rect2.x &&
+                   rect1.y < rect2.y + rect2.height &&
+                   rect1.y + rect1.height > rect2.y;
+        }
+
+        // 震屏實作
+        let shakeFrames = 0;
+        function shakeScreen() {
+            shakeFrames = 15;
+        }
+
+        function applyScreenShake() {
+            if (shakeFrames > 0) {
+                let dx = (Math.random() - 0.5) * 8;
+                let dy = (Math.random() - 0.5) * 8;
+                ctx.translate(dx, dy);
+                shakeFrames--;
+            }
+        }
+
+        let obstacleTimer = 0;
+        let itemGroupTimer = 0;
+
+        function generateSpawns() {
+            // 每 100-150 幀產生一個障礙物
+            obstacleTimer++;
+            if (obstacleTimer > 120 + Math.random() * 60) {
+                let type = Math.random() > 0.45 ? 'LOW' : 'HIGH';
+                obstacles.push(new Obstacle(type));
+                obstacleTimer = 0;
+            }
+
+            // 每 80 幀產生一串金幣或小熊軟糖
+            itemGroupTimer++;
+            if (itemGroupTimer > 70) {
+                let pattern = Math.floor(Math.random() * 3); // 三種道具排列型態
+                let startY = VHEIGHT - 150 - Math.random() * 120; // 隨機高度
+                let randType = Math.random() > 0.75 ? 'POTION' : (Math.random() > 0.4 ? 'BEAR' : 'COIN');
+
+                // 藥水不隨機排成一串，單獨出現
+                if (randType === 'POTION') {
+                    items.push(new Item('POTION', VWIDTH + 50, VHEIGHT - 130 - Math.random() * 80));
+                } else {
+                    for (let i = 0; i < 4; i++) {
+                        let finalY = startY;
+                        // 0: 直線, 1: 拱形, 2: 下降斜線
+                        if (pattern === 1) {
+                            finalY = startY - Math.sin((i / 3) * Math.PI) * 45;
+                        } else if (pattern === 2) {
+                            finalY = startY + i * 15;
+                        }
+                        items.push(new Item(randType, VWIDTH + 50 + i * 40, finalY));
+                    }
+                }
+                itemGroupTimer = 0;
+            }
+        }
+
+        function gameLoop() {
+            if (gameState !== 'PLAYING') return;
+
+            globalTime++;
+            
+            // 基礎速度隨時間與距離變快
+            gameSpeed = 6 + Math.floor(distance / 150);
+            if (gameSpeed > 13) gameSpeed = 13; // 速度上限
+
+            // 清理畫布
+            ctx.clearRect(0, 0, VWIDTH, VHEIGHT);
+
+            ctx.save();
+            // 套用震屏特效
+            applyScreenShake();
+
+            // 1. 繪製並更新視差背景 (以滾動距離為基準)
+            distance += gameSpeed / 60; // 奔跑距離增加
+            let distanceInt = Math.floor(distance);
+            backgroundLayers.forEach(layer => {
+                layer.draw(distance * 60);
+            });
+
+            // 2. 隨機生成新障礙與道具
+            generateSpawns();
+
+            // 3. 更新與繪製粒子
+            particles.forEach((p, index) => {
+                p.update();
+                p.draw();
+                if (p.alpha <= 0) particles.splice(index, 1);
+            });
+
+            // 4. 更新與繪製障礙物
+            obstacles.forEach((obs, index) => {
+                obs.update();
+                obs.draw();
+                if (obs.markedForDeletion) obstacles.splice(index, 1);
+            });
+
+            // 5. 更新與繪製道具
+            items.forEach((it, index) => {
+                it.update();
+                it.draw();
+                if (it.markedForDeletion) items.splice(index, 1);
+            });
+
+            // 6. 更新與繪製玩家
+            player.update();
+            player.draw();
+
+            ctx.restore();
+
+            // 7. 生命值扣減運算 (隨時間消耗，草莓餅乾消耗慢)
+            let drain = CHAR_CONFIG[selectedCharacter].healthDrain;
+            health -= drain;
+            if (health <= 0) {
+                health = 0;
+                gameOver();
+            }
+
+            // 8. 碰撞檢測
+            checkCollisions();
+
+            // 9. 即時更新 HUD DOM
+            updateHUD();
+
+            // 循環執行下一幀
+            requestAnimationFrame(gameLoop);
+        }
+
+        // 更新 UI 數據層面
+        function updateHUD() {
+            document.getElementById('scoreText').innerText = Math.floor(score);
+            document.getElementById('coinText').innerText = coins;
+            
+            // 更新生命條
+            const hpBar = document.getElementById('healthBar');
+            hpBar.style.width = health + '%';
+            document.getElementById('healthPercent').innerText = Math.round(health) + '%';
+
+            // 警示低生命值 (紅光閃爍效果)
+            if (health < 25) {
+                hpBar.classList.add('animate-pulse');
+            } else {
+                hpBar.classList.remove('animate-pulse');
+            }
+        }
+
+        function selectCharacter(charType) {
+            selectedCharacter = charType;
+            // 更新 UI 卡片醒目顯示
+            document.querySelectorAll('.char-card').forEach(card => {
+                card.className = "char-card border-4 border-transparent bg-purple-950/60 rounded-2xl p-3 text-center cursor-pointer transition transform hover:-translate-y-1 hover:shadow-lg text-gray-400";
+            });
+            
+            // 亮起當前選擇
+            const selectedCard = document.getElementById('char-' + charType);
+            let themeColor = 'amber-400';
+            if (charType === 'strawberry') themeColor = 'pink-500';
+            if (charType === 'ninja') themeColor = 'blue-500';
+
+            selectedCard.className = `char-card border-4 border-${themeColor} bg-${charType === 'brave' ? 'amber' : (charType === 'strawberry' ? 'pink' : 'blue')}-950/80 rounded-2xl p-3 text-center cursor-pointer transition transform hover:-translate-y-1 hover:shadow-lg text-white`;
+        }
+
+        function startGame() {
+            // 重置所有狀態數據
+            score = 0;
+            coins = 0;
+            distance = 0;
+            health = 100;
+            obstacles = [];
+            items = [];
+            particles = [];
+            obstacleTimer = 0;
+            itemGroupTimer = 0;
+
+            player = new Player();
+            initBackgrounds();
+
+            // 切換畫面
+            document.getElementById('mainMenu').classList.add('hidden');
+            document.getElementById('gameOverMenu').classList.add('hidden');
+            document.getElementById('gameHud').classList.remove('hidden');
+            
+            // 始終顯示行動端控制按鈕以提供跨平台完美操作性
+            document.getElementById('mobileControls').classList.remove('hidden');
+
+            gameState = 'PLAYING';
+            AudioSynth.startBGM();
+            gameLoop();
+        }
+
+        function pauseGame() {
+            if (gameState !== 'PLAYING') return;
+            gameState = 'PAUSED';
+            AudioSynth.stopBGM();
+            document.getElementById('pauseMenu').classList.remove('hidden');
+        }
+
+        function resumeGame() {
+            if (gameState !== 'PAUSED') return;
+            gameState = 'PLAYING';
+            AudioSynth.startBGM();
+            document.getElementById('pauseMenu').classList.add('hidden');
+            gameLoop();
+        }
+
+        function gameOver() {
+            gameState = 'GAMEOVER';
+            AudioSynth.stopBGM();
+            AudioSynth.playHit(); // 播受傷音效當做結束提示
+
+            // 儲存最高紀錄
+            let finalScore = Math.floor(score + distance * 10);
+            if (finalScore > highScore) {
+                highScore = finalScore;
+                localStorage.setItem('cookie_run_highscore', highScore);
+            }
+
+            // 更新結算畫面數值
+            document.getElementById('endDistance').innerText = Math.floor(distance) + 'm';
+            document.getElementById('endCoins').innerText = '🪙 ' + coins;
+            document.getElementById('endScore').innerText = finalScore;
+            document.getElementById('highScoreText').innerText = highScore;
+
+            // 切換 UI
+            document.getElementById('gameHud').classList.add('hidden');
+            document.getElementById('mobileControls').classList.add('hidden');
+            document.getElementById('gameOverMenu').classList.remove('hidden');
+        }
+
+        // 鍵盤操控綁定
+        window.addEventListener('keydown', (e) => {
+            if (gameState !== 'PLAYING') return;
+            if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+                player.jump();
+                e.preventDefault();
+            }
+            if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+                player.slide(true);
+                e.preventDefault();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (gameState !== 'PLAYING') return;
+            if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+                player.slide(false);
+            }
+        });
+
+        // 螢幕按鈕點擊操控事件綁定
+        document.getElementById('startGameBtn').addEventListener('click', startGame);
+        document.getElementById('restartGameBtn').addEventListener('click', startGame);
+        document.getElementById('pauseGameBtn').addEventListener('click', pauseGame);
+        document.getElementById('resumeGameBtn').addEventListener('click', resumeGame);
+        
+        document.getElementById('exitToMenuBtn').addEventListener('click', () => {
+            document.getElementById('pauseMenu').classList.add('hidden');
+            document.getElementById('gameHud').classList.add('hidden');
+            document.getElementById('mainMenu').classList.remove('hidden');
+            gameState = 'MENU';
+        });
+
+        document.getElementById('homeBtn').addEventListener('click', () => {
+            document.getElementById('gameOverMenu').classList.add('hidden');
+            document.getElementById('mainMenu').classList.remove('hidden');
+            gameState = 'MENU';
+        });
+
+        // 行動端按鈕觸控綁定 (觸控加速)
+        const jumpBtn = document.getElementById('mobileJumpBtn');
+        const slideBtn = document.getElementById('mobileSlideBtn');
+
+        // 跳躍
+        jumpBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (gameState === 'PLAYING') player.jump();
+        }, { passive: false });
+
+        // 滑行
+        slideBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (gameState === 'PLAYING') player.slide(true);
+        }, { passive: false });
+
+        slideBtn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            if (gameState === 'PLAYING') player.slide(false);
+        }, { passive: false });
+
+        // 音效開關按鈕
+        document.getElementById('toggleAudioBtn').addEventListener('click', () => {
+            const isMuted = AudioSynth.toggleMute();
+            const icon = document.getElementById('audioIcon');
+            if (isMuted) {
+                icon.className = 'fa-solid fa-volume-xmark';
+                document.getElementById('toggleAudioBtn').classList.remove('bg-green-600');
+                document.getElementById('toggleAudioBtn').classList.add('bg-purple-700/80');
+            } else {
+                icon.className = 'fa-solid fa-volume-high';
+                document.getElementById('toggleAudioBtn').classList.add('bg-green-600');
+                document.getElementById('toggleAudioBtn').classList.remove('bg-purple-700/80');
+            }
+        });
+
+        // 螢幕大小動態縮放適配
+        function resizeCanvas() {
+            // 為了保持 16:9，取得最適合的顯示比例
+            const container = canvas.parentElement;
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            
+            canvas.width = VWIDTH;
+            canvas.height = VHEIGHT;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        window.onload = () => {
+            resizeCanvas();
+            // 預設初始化
+            initBackgrounds();
+        };
+    </script>
+</body>
+</html>
